@@ -34,6 +34,11 @@ function img_tile(string $src, string $inner = '', string $clear = '', string $c
          . '<button type="button" class="gal-x" title="Удалить фото" aria-label="Удалить фото">✕</button>' . $inner . '</div>';
 }
 
+/** Slug sahəsinin altındakı izah */
+function slug_hint(): string {
+    return '<div class="muted" style="font-size:12px;margin-top:4px">Если сменить адрес, старый будет автоматически перенаправлять (301) на новый — позиции в Google сохранятся.</div>';
+}
+
 /* ---------------- sessiya / auth ---------------- */
 function is_https(): bool {
     $h = $_SERVER['HTTPS'] ?? '';

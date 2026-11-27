@@ -265,7 +265,7 @@ function content_pack(): array
 
     /* ======================= KATEQORİYALAR ======================= */
     'categories' => [
-        'kronospan-osb-lovh-l-ri' => [
+        'osb' => [
             'az' => ['name' => 'Kronospan OSB lövhələri',
                      'descr' => "Kronospan (UltraDecor / UltraPly) zavodunun rəsmi distribyutoru olaraq Azərbaycanda OSB-3 lövhələrinin topdan və pərakəndə satışını həyata keçiririk. Rusiya istehsalı nəmə davamlı OSB-3 plitələri 9, 12, 15 və 18 mm qalınlıqda, 1220×2440 mm ölçüdədir.\n\nOSB-3 lövhələr karkas evlərdə, dam örtüklərində, döşəmələrdə və arakəsmələrdə geniş istifadə olunur. Bakıda (Dərnəgül, Baksol yolu) anbarımızdan sabit təchizat, rəqabətli qiymətlər və ölkə üzrə sürətli çatdırılma təklif edirik.",
                      'meta' => ['OSB-3 lövhələri Kronospan — topdan və pərakəndə, Bakı', 'Kronospan OSB-3 lövhələri 9/12/15/18 mm, 1220×2440 mm. Rəsmi distribyutor, Bakıda anbar, topdan qiymətlər və sürətli çatdırılma.']],
@@ -394,8 +394,7 @@ function cms_apply_pack(PDO $db): array
     $empty = function (?array $r, string $k, int $min = 1): bool { return !$r || mb_strlen(trim(strip_tags((string)($r[$k] ?? '')))) < $min; };
 
     foreach ($pack['products'] as $slug => $p) {
-        $st = $db->prepare('SELECT id FROM products WHERE slug = ?'); $st->execute([$slug]);
-        if (!($id = (int)($st->fetch()['id'] ?? 0))) continue;
+        if (!($id = slug_id($db, 'product', $slug))) continue;          // ünvan paneldə dəyişdirilibsə də tapılır
         [$mt, $md] = $p['az'];
         $save('product_i18n', 'product_id', $id, 'az', ['meta_title' => $mt, 'meta_desc' => $md]);
         $ru = $p['ru']; $r = $row('product_i18n', 'product_id', $id, 'ru');
@@ -408,8 +407,7 @@ function cms_apply_pack(PDO $db): array
         $n['products']++;
     }
     foreach ($pack['categories'] as $slug => $c) {
-        $st = $db->prepare('SELECT id FROM categories WHERE slug = ?'); $st->execute([$slug]);
-        if (!($id = (int)($st->fetch()['id'] ?? 0))) continue;
+        if (!($id = slug_id($db, 'category', $slug))) continue;      // ünvan paneldə dəyişdirilibsə də tapılır
         foreach (['az', 'ru'] as $l) {
             $r = $row('category_i18n', 'category_id', $id, $l);
             $set = ['meta_title' => $c[$l]['meta'][0], 'meta_desc' => $c[$l]['meta'][1]];
@@ -424,8 +422,7 @@ function cms_apply_pack(PDO $db): array
         $n['categories']++;
     }
     foreach ($pack['pages'] as $slug => $pg) {
-        $st = $db->prepare('SELECT id FROM pages WHERE slug = ?'); $st->execute([$slug]);
-        if (!($id = (int)($st->fetch()['id'] ?? 0))) continue;
+        if (!($id = slug_id($db, 'page', $slug))) continue;
         foreach (['az', 'ru'] as $l) {
             $r = $row('page_i18n', 'page_id', $id, $l);
             $set = ['meta_title' => $pg[$l]['meta'][0], 'meta_desc' => $pg[$l]['meta'][1]];

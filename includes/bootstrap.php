@@ -280,6 +280,12 @@ function products(array $o = []): array {
 }
 
 function product_by_slug(string $slug): ?array {
+    static $memo = [];                                     // marşrutlaşdırıcı və səhifə eyni nəticəni paylaşır
+    $key = lang() . '|' . $slug;
+    if (array_key_exists($key, $memo)) return $memo[$key];
+    return $memo[$key] = product_by_slug_db($slug);
+}
+function product_by_slug_db(string $slug): ?array {
     $d = db(); if (!$d) return null;
     $st = $d->prepare('SELECT p.*,
             COALESCE(NULLIF(i.title, \'\'), a.title) AS title, COALESCE(NULLIF(i.short, \'\'), a.short) AS short,
@@ -336,6 +342,8 @@ function brands(): array {
     $d = db(); if (!$d) return [];
     return array_column($d->query("SELECT brand, COUNT(*) n FROM products WHERE visible = 1 AND brand <> '' GROUP BY brand ORDER BY brand")->fetchAll(), 'n', 'brand');
 }
+
+require_once __DIR__ . '/slugs.php';   // ünvan tarixçəsi, 301, cat_slug()
 
 /* ---------------- əlaqə ---------------- */
 function wa_number(): string { return preg_replace('/\D/', '', setting('whatsapp')); }

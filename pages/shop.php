@@ -6,6 +6,11 @@ $q     = trim(mb_substr((string)($_GET['q'] ?? ''), 0, 80));
 $brand = trim(mb_substr((string)($_GET['brand'] ?? ''), 0, 80));
 $cat   = $slug !== '' ? category_by_slug($slug) : null;
 
+/* ?cat=<köhnə ünvan> (paneldə dəyişdirilib) — birbaşa yeni kateqoriya ünvanına */
+if ($slug !== '' && !$cat && !isset($params['cat']) && ($to = slug_target('category', $slug)) !== null) {
+    $qs = http_build_query(array_filter(['q' => $q, 'brand' => $brand]));
+    header('Location: ' . url('product-category/' . $to) . ($qs ? '?' . $qs : ''), true, 301); exit;
+}
 if ($slug !== '' && !$cat) { require __DIR__ . '/404.php'; return; }
 /* ?cat=... — kanonik kateqoriya ünvanına */
 if (!isset($params['cat']) && $cat) {

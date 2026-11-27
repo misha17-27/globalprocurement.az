@@ -99,7 +99,7 @@ function blog_pack_data(): array {
 </ul>
 <h3>İnşaatçılar üçün topdan şərtlər</h3>
 <p>Tikinti şirkətləri, podratçılar və dilerlər üçün həcmə görə xüsusi şərtlər mövcuddur. Lazım olan qalınlıqları və lövhə sayını göndərin — menecer kommersiya təklifi hazırlayacaq. Obyekt üçün bir neçə qalınlıq lazımdırsa (məsələn, divarlar üçün 12 mm, döşəmə üçün 18 mm), hamısını sorğu siyahısına əlavə edib bir sorğu ilə göndərə bilərsiniz. Onlayn ödəniş yoxdur, qiyməti menecer təsdiqləyir.</p>
-<p>Bütün çeşid «<a href="/product-category/kronospan-osb-lovh-l-ri/">Kronospan OSB lövhələri</a>» bölməsindədir. OSB lövhə qiymətini və topdan şərtləri öyrənmək üçün saytda sorğu göndərin və ya WhatsApp-da bizə yazın. Aşağıda dörd qalınlığın hamısı qiymətləri ilə göstərilib.</p>',
+<p>Bütün çeşid «<a href="/product-category/osb/">Kronospan OSB lövhələri</a>» bölməsindədir. OSB lövhə qiymətini və topdan şərtləri öyrənmək üçün saytda sorğu göndərin və ya WhatsApp-da bizə yazın. Aşağıda dörd qalınlığın hamısı qiymətləri ilə göstərilib.</p>',
             ],
             'ru' => [
                 'title' => 'Как выбрать толщину плиты OSB-3: 9, 12, 15 или 18 мм',
@@ -152,7 +152,7 @@ function blog_pack_data(): array {
 </ul>
 <h3>Оптовые условия для строителей</h3>
 <p>Для строительных компаний, подрядчиков и дилеров действуют специальные условия в зависимости от объёма. Пришлите список нужных толщин и количество листов, и менеджер подготовит коммерческое предложение. Если для объекта нужно несколько толщин, например 12 мм на стены и 18 мм на пол, добавьте их все в список и отправьте одним запросом. Онлайн-оплаты нет, цену подтверждает менеджер.</p>
-<p>Весь ассортимент собран в разделе «<a href="/ru/product-category/kronospan-osb-lovh-l-ri/">Плиты OSB</a>». Чтобы узнать актуальную цену OSB плиты в Баку и оптовые условия, отправьте запрос на сайте или напишите нам в WhatsApp. Ниже показаны все четыре толщины с ценами.</p>',
+<p>Весь ассортимент собран в разделе «<a href="/ru/product-category/osb/">Плиты OSB</a>». Чтобы узнать актуальную цену OSB плиты в Баку и оптовые условия, отправьте запрос на сайте или напишите нам в WhatsApp. Ниже показаны все четыре толщины с ценами.</p>',
             ],
         ],
         [

@@ -70,6 +70,12 @@ function blog_posts(int $limit = 60, int $exclude = 0): array {
 }
 
 function blog_post(string $slug): ?array {
+    static $memo = [];
+    $key = lang() . '|' . $slug;
+    if (array_key_exists($key, $memo)) return $memo[$key];
+    return $memo[$key] = blog_post_db($slug);
+}
+function blog_post_db(string $slug): ?array {
     if (!blog_ensure()) return null;
     try {
         $st = db()->prepare("SELECT p.*, COALESCE(NULLIF(i.title, ''), NULLIF(a.title, ''), p.slug) AS title, COALESCE(NULLIF(i.lead, ''), a.lead) AS `lead`,

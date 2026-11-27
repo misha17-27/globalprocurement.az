@@ -105,8 +105,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $st = $db->prepare('SELECT id FROM products WHERE slug = ? AND id <> ?'); $st->execute([$slug, $id]);
             if ($st->fetch()) { flash('Такой slug уже занят: ' . $slug, 'err'); redirect($back . ($id ? '&edit=' . $id : '&new=1')); }
 
-            $old = ['image' => '', 'gallery' => '[]'];
-            if ($id) { $st = $db->prepare('SELECT image, gallery FROM products WHERE id=?'); $st->execute([$id]); $old = $st->fetch() ?: $old; }
+            $old = ['image' => '', 'gallery' => '[]', 'slug' => ''];
+            if ($id) { $st = $db->prepare('SELECT image, gallery, slug FROM products WHERE id=?'); $st->execute([$id]); $old = $st->fetch() ?: $old; }
 
             $image = safe_img_path((string)($_POST['image'] ?? ''));
             if ($up = admin_upload('image_file', 'products')) $image = $up;
@@ -142,6 +142,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             foreach (array_unique(array_map('intval', (array)($_POST['cats'] ?? []))) as $cid) {
                 if ($cid > 0) $db->prepare('INSERT INTO product_category (product_id, category_id) VALUES (?,?)')->execute([$id, $cid]);
             }
+            slug_saved($db, 'product', $id, (string)$old['slug'], $slug);   // ünvan dəyişibsə: köhnə URL → 301, linklər yenilənir (öz mətni daxil)
             flash('Товар сохранён.');
             redirect($back . '&edit=' . $id);             // saxlayandan sonra səhifədə qalırıq
         }
@@ -171,6 +172,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $image = safe_img_path((string)($_POST['image'] ?? ''));
             if ($up = admin_upload('image_file', 'uploads')) $image = $up;
             $f = [$slug, $image, (int)($_POST['sort'] ?? 0), isset($_POST['visible']) ? 1 : 0];
+            $oldSlug = $id ? slug_of($db, 'category', $id) : '';
             if ($id) $db->prepare('UPDATE categories SET slug=?, image=?, sort=?, visible=? WHERE id=?')->execute([...$f, $id]);
             else { $db->prepare('INSERT INTO categories (slug, image, sort, visible, parent_id, wp_id) VALUES (?,?,?,?,0,0)')->execute($f); $id = (int)$db->lastInsertId(); }
             foreach (CMS_LANGS as $lc => $_) {
@@ -179,6 +181,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $db->prepare('INSERT INTO category_i18n (category_id, lang, name, descr, meta_title, meta_desc) VALUES (?,?,?,?,?,?)')
                    ->execute([$id, $lc, trim((string)($t['name'] ?? '')), trim((string)($t['descr'] ?? '')), trim((string)($t['meta_title'] ?? '')), trim((string)($t['meta_desc'] ?? ''))]);
             }
+            slug_saved($db, 'category', $id, $oldSlug, $slug);
             flash('Категория сохранена.'); redirect($back . '&edit=' . $id);
         }
         if ($act === 'del') {
@@ -203,6 +206,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $image = safe_img_path((string)($_POST['image'] ?? ''));
             if ($up = admin_upload('image_file', 'uploads')) $image = $up;
             $f = [$slug, $image, (int)($_POST['sort'] ?? 0), isset($_POST['visible']) ? 1 : 0, isset($_POST['in_menu']) ? 1 : 0, date('Y-m-d H:i')];
+            $oldSlug = $id ? slug_of($db, 'page', $id) : '';
+            if ($oldSlug === 'haqqimizda' && $slug !== 'haqqimizda') { flash('Адрес страницы «О компании» (/haqqimizda/) задан в меню сайта — его менять нельзя.', 'err'); redirect($back . '&edit=' . $id); }
             if ($id) $db->prepare('UPDATE pages SET slug=?, image=?, sort=?, visible=?, in_menu=?, updated_at=? WHERE id=?')->execute([...$f, $id]);
             else { $db->prepare('INSERT INTO pages (slug, image, sort, visible, in_menu, updated_at, wp_id) VALUES (?,?,?,?,?,?,0)')->execute($f); $id = (int)$db->lastInsertId(); }
             foreach (CMS_LANGS as $lc => $_) {
@@ -212,6 +217,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                    ->execute([$id, $lc, trim((string)($t['title'] ?? '')), trim((string)($t['lead'] ?? '')), sanitize_html((string)($t['body'] ?? '')),
                               trim((string)($t['meta_title'] ?? '')), trim((string)($t['meta_desc'] ?? ''))]);
             }
+            slug_saved($db, 'page', $id, $oldSlug, $slug);
             flash('Страница сохранена.'); redirect($back . '&edit=' . $id);
         }
         if ($act === 'del') {
@@ -253,6 +259,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $prods = array_values(array_intersect(array_map('strval', (array)($_POST['products'] ?? [])), $known));
             if (count($prods) > BLOG_MAX_PRODUCTS) flash('Под статьёй показываются первые ' . BLOG_MAX_PRODUCTS . ' товаров из отмеченных.', 'err');
             $f = [$slug, $image, json_encode($prods), $date, isset($_POST['visible']) ? 1 : 0, date('Y-m-d H:i')];
+            $oldSlug = $id ? slug_of($db, 'post', $id) : '';
             if ($id) $db->prepare('UPDATE posts SET slug=?, image=?, products=?, published_at=?, visible=?, updated_at=? WHERE id=?')->execute([...$f, $id]);
             else { $db->prepare('INSERT INTO posts (slug, image, products, published_at, visible, updated_at) VALUES (?,?,?,?,?,?)')->execute($f); $id = (int)$db->lastInsertId(); }
             foreach (CMS_LANGS as $lc => $_) {
@@ -262,6 +269,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                    ->execute([$id, $lc, trim((string)($t['title'] ?? '')), trim((string)($t['lead'] ?? '')), sanitize_html((string)($t['body'] ?? '')),
                               trim((string)($t['meta_title'] ?? '')), trim((string)($t['meta_desc'] ?? ''))]);
             }
+            slug_saved($db, 'post', $id, $oldSlug, $slug);
             flash('Статья сохранена.'); redirect($back . '&edit=' . $id);
         }
         if ($act === 'del') {
@@ -303,6 +311,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 txt_set("seo_{$k}_desc", $L, trim((string)($_POST['desc'][$k] ?? '')));
             }
             flash('SEO сохранено (' . strtoupper($L) . ').');
+        } elseif ($act === 'redirect_del') {
+            $db->prepare('DELETE FROM slug_redirects WHERE id = ?')->execute([(int)($_POST['id'] ?? 0)]);
+            flash('Перенаправление удалено.');
         } elseif ($act === 'save_ga') {
             $ga = strtoupper(trim((string)($_POST['ga_id'] ?? '')));
             if ($ga !== '' && !preg_match('/^G-[A-Z0-9]{4,20}$/', $ga)) flash('Формат: G-XXXXXXXXXX', 'err');
@@ -557,7 +568,7 @@ elseif ($section === 'products') {
         echo '<div><label>Цена (пусто — «по запросу»)</label><input type="text" name="price" value="' . e($p['price']) . '" placeholder="12.50 ₼"></div>';
         echo '<div><label>Единица</label><input type="text" name="unit" value="' . e($p['unit']) . '" placeholder="лист, м², рулон"></div></div>';
         echo '<div class="row3"><div><label>Метка на фото</label><input type="text" name="badge" value="' . e($p['badge']) . '" placeholder="Yeni, Bestseller"></div>';
-        echo '<div><label>Slug (адрес)</label><input type="text" name="slug" value="' . e($p['slug']) . '" placeholder="из названия AZ"></div>';
+        echo '<div><label>Slug (адрес)</label><input type="text" name="slug" value="' . e($p['slug']) . '" placeholder="из названия AZ">' . slug_hint() . '</div>';
         echo '<div><label>Порядок</label><input type="number" name="sort" value="' . (int)$p['sort'] . '"></div></div>';
         echo '<label>Варианты для выбора клиентом</label><textarea name="options" placeholder="9 mm&#10;12 mm&#10;15 mm" style="min-height:70px">' . e($p['options']) . '</textarea><p class="muted">По одному в строке. Пусто — без выбора.</p>';
         echo '<label style="font-weight:500"><input type="checkbox" name="visible"' . ((int)$p['visible'] ? ' checked' : '') . '> Показывать на сайте</label>';
@@ -583,7 +594,7 @@ elseif ($section === 'categories') {
             echo '<div class="row"><div><label>SEO Title</label><input type="text" name="tr[' . $lc . '][meta_title]" value="' . e($tr[$lc]['meta_title'] ?? '') . '"></div>';
             echo '<div><label>Meta Description</label><input type="text" name="tr[' . $lc . '][meta_desc]" value="' . e($tr[$lc]['meta_desc'] ?? '') . '"></div></div></div>';
         }
-        echo '<div class="row3"><div><label>Slug (адрес)</label><input type="text" name="slug" value="' . e($c['slug']) . '"></div><div><label>Порядок</label><input type="number" name="sort" value="' . (int)$c['sort'] . '"></div>';
+        echo '<div class="row3"><div><label>Slug (адрес)</label><input type="text" name="slug" value="' . e($c['slug']) . '">' . slug_hint() . '</div><div><label>Порядок</label><input type="number" name="sort" value="' . (int)$c['sort'] . '"></div>';
         echo '<div><label>Картинка</label><input type="text" name="image" value="' . e($c['image']) . '"></div></div>';
         if ($c['image']) echo '<div class="gal">' . img_tile($siteUrl('assets/img/' . $c['image']), '', 'image') . '</div>';
         echo '<label>Загрузить картинку</label><input type="file" name="image_file" accept="image/*">';
@@ -624,7 +635,7 @@ elseif ($section === 'pages') {
             echo '<div class="row"><div><label>SEO Title</label><input type="text" name="tr[' . $lc . '][meta_title]" value="' . $v('meta_title') . '"></div>';
             echo '<div><label>Meta Description</label><input type="text" name="tr[' . $lc . '][meta_desc]" value="' . $v('meta_desc') . '"></div></div></div>';
         }
-        echo '</div><div class="panel"><div class="row3"><div><label>Адрес (slug)</label><input type="text" name="slug" value="' . e($pg['slug']) . '"></div>';
+        echo '</div><div class="panel"><div class="row3"><div><label>Адрес (slug)</label><input type="text" name="slug" value="' . e($pg['slug']) . '"' . ($pg['slug'] === 'haqqimizda' ? ' readonly' : '') . '>' . ($pg['slug'] === 'haqqimizda' ? '<div class="muted" style="font-size:12px;margin-top:4px">Адрес этой страницы задан в меню сайта и не меняется.</div>' : slug_hint()) . '</div>';
         echo '<div><label>Порядок в меню</label><input type="number" name="sort" value="' . (int)$pg['sort'] . '"></div><div><label>Картинка вверху</label><input type="text" name="image" value="' . e($pg['image']) . '"></div></div>';
         if ($pg['image']) echo '<div class="gal">' . img_tile($siteUrl('assets/img/' . $pg['image']), '', 'image') . '</div>';
         echo '<label>Загрузить картинку</label><input type="file" name="image_file" accept="image/*">';
@@ -679,7 +690,7 @@ elseif ($section === 'blog') {
             echo '<label>SEO Title <span class="muted" data-len-for="bt' . $lc . '"></span></label><input type="text" id="bt' . $lc . '" data-len="30-65" name="tr[' . $lc . '][meta_title]" value="' . $v('meta_title') . '">';
             echo '<label>Meta Description <span class="muted" data-len-for="bd' . $lc . '"></span></label><textarea id="bd' . $lc . '" data-len="70-165" name="tr[' . $lc . '][meta_desc]" style="min-height:70px">' . $v('meta_desc') . '</textarea></div>';
         }
-        echo '</div><div class="panel"><h3>Публикация</h3><div class="row3"><div><label>Адрес (slug)</label><input type="text" name="slug" value="' . e($bp['slug']) . '" placeholder="из заголовка AZ"></div>';
+        echo '</div><div class="panel"><h3>Публикация</h3><div class="row3"><div><label>Адрес (slug)</label><input type="text" name="slug" value="' . e($bp['slug']) . '" placeholder="из заголовка AZ">' . slug_hint() . '</div>';
         echo '<div><label>Дата публикации</label><input type="date" name="published_at" value="' . e(substr((string)$bp['published_at'], 0, 10)) . '"></div>';
         echo '<div><label>Обложка</label><input type="text" name="image" value="' . e($bp['image']) . '" placeholder="путь внутри assets/img"></div></div>';
         if ($bp['image']) echo '<div class="gal">' . img_tile($siteUrl('assets/img/' . $bp['image']), '', 'image', 'big') . '</div>';
@@ -820,6 +831,22 @@ elseif ($section === 'seo') {
     echo '<button class="btn">Сохранить</button></form>';
     echo '<form method="post" class="panel" data-confirm="Записать SEO title/description для всех товаров, категорий и страниц (AZ + RU)? Ваши ручные SEO-правки будут заменены.">' . csrf_field() . '<input type="hidden" name="action" value="pack">';
     echo '<h3>Пакет SEO и русских переводов</h3><p class="muted">SEO title и description на AZ и RU для всех 21 товара, 7 категорий и 3 страниц + русские описания товаров (заполняются только пустые). Применяется автоматически при установке и после импорта.</p><button class="btn ghost">Применить пакет</button></form>';
+    $moves = slug_redirect_list($db);
+    echo '<div class="panel"><h3>Перенаправления 301 (смена адресов)</h3><p class="muted">Когда вы меняете адрес (slug) товара, категории, страницы или статьи, старый адрес автоматически перенаправляется на новый — для AZ и RU. Google переносит позиции на новую страницу. Ссылки в текстах на сайте обновляются сами.</p>';
+    if (!$moves) echo '<p class="muted">Пока адреса не менялись.</p>';
+    else {
+        $kindName = ['category' => 'Категория', 'product' => 'Товар', 'page' => 'Страница', 'post' => 'Статья'];
+        echo '<div class="tablewrap"><table><tr><th>Тип</th><th>Старый адрес</th><th></th><th>Новый адрес</th><th>Дата</th><th></th></tr>';
+        foreach ($moves as $r) {
+            $cur = $r['current'] !== '' ? '/' . $r['prefix'] . $r['current'] . '/' : '<span class="pill gr">удалён</span>';
+            echo '<tr><td>' . e($kindName[$r['kind']] ?? $r['kind']) . '</td><td class="muted">/' . e($r['prefix'] . $r['old_slug']) . '/</td><td>→</td><td>'
+               . ($r['current'] !== '' ? '<a href="' . e($siteUrl($r['prefix'] . $r['current'] . '/')) . '" target="_blank">' . e($cur) . '</a>' : $cur) . '</td><td class="muted">' . e($r['created_at']) . '</td>'
+               . '<td class="right"><form method="post" style="display:inline" data-confirm="Удалить перенаправление? Старый адрес начнёт отдавать 404.">' . csrf_field()
+               . '<input type="hidden" name="action" value="redirect_del"><input type="hidden" name="id" value="' . (int)$r['id'] . '"><button class="btn sm red">✕</button></form></td></tr>';
+        }
+        echo '</table></div>';
+    }
+    echo '</div>';
     echo '<form method="post" class="panel">' . csrf_field() . '<input type="hidden" name="action" value="save_ga"><h3>Google Analytics 4</h3>';
     echo '<label>Идентификатор потока</label><input type="text" name="ga_id" value="' . e(kv_get('ga_id')) . '" placeholder="G-XXXXXXXXXX"><div style="margin-top:12px"><button class="btn">Сохранить</button></div></form>';
 }

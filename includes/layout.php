@@ -60,7 +60,7 @@ function site_header(string $active = ''): void {
     $cats = categories();
     $nav = [
         'shop' => t('nav.catalog'), '#beledci' => t('nav.guide'),
-        'product-category/kronospan-osb-lovh-l-ri' => 'OSB', 'blog' => t('nav.blog'), 'haqqimizda' => t('nav.about'), 'elaqe' => t('nav.contact'),
+        'product-category/' . cat_slug('osb') => 'OSB', 'blog' => t('nav.blog'), 'haqqimizda' => t('nav.about'), 'elaqe' => t('nav.contact'),
     ];
     $announce = text('announce');
     ?>

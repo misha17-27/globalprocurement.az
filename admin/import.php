@@ -358,8 +358,10 @@ final class WpImport
             $slug = (string)($c['slug'] ?? '');
             if ($slug === '' || $slug === 'uncategorized' || $slug === 'misc') continue;
             $name = html_entity_decode((string)$c['name'], ENT_QUOTES, 'UTF-8');
-            $st = $this->db->prepare('SELECT id, image FROM categories WHERE slug = ?'); $st->execute([$slug]);
+            /* wp_id → ünvan → paneldə dəyişdirilmiş ünvan (tarixçə / SLUG_ALIASES) — dublikat yaranmasın */
+            $st = $this->db->prepare('SELECT id, image FROM categories WHERE wp_id = ? AND wp_id > 0 LIMIT 1'); $st->execute([(int)$c['id']]);
             $row = $st->fetch();
+            if (!$row && ($cid = slug_id($this->db, 'category', $slug))) { $st = $this->db->prepare('SELECT id, image FROM categories WHERE id = ?'); $st->execute([$cid]); $row = $st->fetch(); }
             $img = !empty($c['image']['src']) ? $this->image((string)$c['image']['src'], $slug) : '';
             if ($row) {
                 $id = (int)$row['id'];
@@ -450,8 +452,8 @@ final class WpImport
             $shortRu = trim(preg_replace('/\s+/u', ' ', strip_tags($shortRu)));
             [$mt, $md] = $seo[(int)$p['id']] ?? ['', ''];
 
-            $st = $this->db->prepare('SELECT * FROM products WHERE slug = ?'); $st->execute([$slug]);
-            $row = $st->fetch();
+            $row = null;
+            if ($pid0 = slug_id($this->db, 'product', $slug)) { $st = $this->db->prepare('SELECT * FROM products WHERE id = ?'); $st->execute([$pid0]); $row = $st->fetch() ?: null; }
             if ($row) {
                 $pid = (int)$row['id'];
                 $set = ['wp_id' => (int)$p['id'], 'updated_at' => $now];

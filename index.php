@@ -58,10 +58,14 @@ if ($route === 'api/request') { require __DIR__ . '/includes/request.php'; exit;
 $legacy = [
     'contact-us' => 'elaqe', 'about-us' => 'haqqimizda', 'about-us-3' => 'haqqimizda', 'ana-sehife' => 'sirket-haqqinda', 'home-video' => '',
     'cart' => 'shop', 'checkout' => 'shop', 'my-account' => 'shop', 'wishlist' => 'shop', 'compare' => 'shop',
-    'osb-lovh-l-rin-topdan-v-p-rak-nd-satisi' => 'product-category/kronospan-osb-lovh-l-ri',
+    'osb-lovh-l-rin-topdan-v-p-rak-nd-satisi' => 'product-category/osb',
     'mehsullar' => 'shop', 'catalog' => 'shop', 'kataloq' => 'shop',
 ];
-if (isset($legacy[$route])) { header('Location: ' . url($legacy[$route]), true, 301); exit; }
+if (isset($legacy[$route])) {
+    $to = $legacy[$route];
+    if (strpos($to, 'product-category/') === 0 && db()) $to = 'product-category/' . cat_slug(substr($to, 17));   // kateqoriyanın cari ünvanı (zəncirsiz)
+    header('Location: ' . url($to), true, 301); exit;
+}
 
 /* Test qovluğu canlıya keçəndən sonra */
 if ($route === 'yeni' || strpos($route, 'yeni/') === 0) {
@@ -99,17 +103,38 @@ if ($path !== '' && substr($uri, -1) !== '/' && !preg_match('~\.[a-z0-9]{2,5}$~i
 }
 
 /* --- marşrutlar --- */
+/* Ünvanı admin-də dəyişdirilmiş kateqoriya / məhsul / məqalə / səhifə: köhnə URL → 301 yeni URL (dil və sorğu sətri saxlanılır) */
+$moved = function (string $kind, string $slug, string $prefix): void {
+    if (!db() || ($to = slug_target($kind, $slug)) === null) return;
+    $qs = (string)($_SERVER['QUERY_STRING'] ?? '');
+    header('Location: ' . url($prefix . $to) . ($qs !== '' ? '?' . $qs : ''), true, 301);
+    exit;
+};
+if (db()) slugs_ensure();
 $params = [];
 if ($route === '')                                   $page = 'home';
 elseif ($route === 'shop')                           $page = 'shop';
-elseif (preg_match('~^product-category/(?:[a-z0-9-]+/)*([a-z0-9-]+)$~', $route, $m)) { $page = 'shop'; $params['cat'] = $m[1]; }
-elseif (preg_match('~^product/([a-z0-9-]+)$~', $route, $m))  { $page = 'product'; $params['slug'] = $m[1]; }
+elseif (preg_match('~^product-category/(?:[a-z0-9-]+/)*([a-z0-9-]+)$~', $route, $m)) {
+    if (db() && !category_by_slug($m[1])) $moved('category', $m[1], 'product-category/');
+    $page = 'shop'; $params['cat'] = $m[1];
+}
+elseif (preg_match('~^product/([a-z0-9-]+)$~', $route, $m)) {
+    if (db() && !product_by_slug($m[1])) $moved('product', $m[1], 'product/');
+    $page = 'product'; $params['slug'] = $m[1];
+}
 elseif ($route === 'haqqimizda')                     $page = 'about';
 elseif ($route === 'elaqe')                          $page = 'contact';
 elseif ($route === 'blog')                           $page = 'blog';
-elseif (preg_match('~^blog/([a-z0-9-]+)$~', $route, $m))     { $page = 'post'; $params['slug'] = $m[1]; }
+elseif (preg_match('~^blog/([a-z0-9-]+)$~', $route, $m)) {
+    require_once __DIR__ . '/includes/blog.php';
+    if (db() && !blog_post($m[1])) $moved('post', $m[1], 'blog/');
+    $page = 'post'; $params['slug'] = $m[1];
+}
 elseif (preg_match('~^[a-z0-9-]+$~', $route) && page_by_slug($route)) { $page = 'page'; $params['slug'] = $route; }
-else                                                 $page = '404';
+else {
+    if (preg_match('~^[a-z0-9-]+$~', $route)) $moved('page', $route, '');
+    $page = '404';
+}
 
 if (!db() && $page !== '404') {
     http_response_code(503);

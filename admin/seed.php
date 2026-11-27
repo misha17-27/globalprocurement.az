@@ -106,7 +106,7 @@ function seed_texts(): array {
 /** slug => [az ad, ru ad, şəkil, sıra] — slug-lar WordPress-dəki kimidir */
 function seed_categories(): array {
     return [
-        'kronospan-osb-lovh-l-ri' => ['OSB lövhələri', 'Плиты OSB', 'osb.jpg', 1],
+        'osb' => ['OSB lövhələri', 'Плиты OSB', 'osb.jpg', 1],
         'termo-izolyasiya'        => ['Termo izolyasiya', 'Теплоизоляция', 'thermo-plus.webp', 2],
         'hidro-izolyasiya'        => ['Hidro izolyasiya', 'Гидроизоляция', 'pvc-logicbase.webp', 3],
         'fasad-m-hsullari'        => ['Fasad məhsulları', 'Фасадные материалы', 'dubel.webp', 4],
@@ -123,7 +123,7 @@ function seed_categories(): array {
  */
 function seed_products(): array {
     $osb = function (string $slug, string $mm, int $sort): array {
-        return [$slug, 'Kronospan', 'osb.jpg', ['kronospan-osb-lovh-l-ri'], $mm === '18' || $mm === '9' ? 1 : 0, $mm === '18' ? 'Bestseller' : '', '',
+        return [$slug, 'Kronospan', 'osb.jpg', ['osb'], $mm === '18' || $mm === '9' ? 1 : 0, $mm === '18' ? 'Bestseller' : '', '',
             'az' => ["OSB-3 lövhə Kronospan $mm mm", "Nəmişliyə davamlı OSB-3 lövhəsi, $mm mm. Kronospan zavodundan birbaşa idxal.", "Sinif: OSB-3\nÖlçü: 1220 × 2440 mm\nQalınlıq: $mm mm\nİstehsalçı: Kronospan (UltraPly / UltraDekor)\nÖlkə: Rusiya"],
             'ru' => ["Плита OSB-3 Kronospan $mm мм", "Влагостойкая плита OSB-3, $mm мм. Прямой импорт с завода Kronospan.", "Класс: OSB-3\nРазмер: 1220 × 2440 мм\nТолщина: $mm мм\nПроизводитель: Kronospan (UltraPly / UltraDekor)\nСтрана: Россия"],
             'sort' => $sort];
@@ -205,8 +205,7 @@ function cms_seed(PDO $db): array {
 
     $catIds = [];
     foreach (seed_categories() as $slug => [$az, $ru, $img, $sort]) {
-        $st = $db->prepare('SELECT id FROM categories WHERE slug=?'); $st->execute([$slug]);
-        $id = (int)($st->fetch()['id'] ?? 0);
+        $id = slug_id($db, 'category', $slug);       // köhnə ünvanlı (məs. WordPress-dən gələn) kateqoriya da tapılır
         if (!$id) {
             $db->prepare('INSERT INTO categories (slug, image, sort, visible) VALUES (?,?,?,1)')->execute([$slug, $img, $sort]);
             $id = (int)$db->lastInsertId();
@@ -220,8 +219,7 @@ function cms_seed(PDO $db): array {
 
     foreach (seed_products() as $i => $p) {
         [$slug, $brand, $img, $cats, $featured, $badge, $options] = $p;
-        $st = $db->prepare('SELECT id FROM products WHERE slug=?'); $st->execute([$slug]);
-        if ($st->fetch()) continue;
+        if (slug_id($db, 'product', $slug)) continue;
         $sort = $p['sort'] ?? ($i + 1);
         $db->prepare('INSERT INTO products (slug, brand, image, gallery, price, unit, options, badge, sort, visible, featured, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,1,?,?,?)')
            ->execute([$slug, $brand, $img, '[]', '', '', $options, $badge, $sort, $featured, $now, $now]);

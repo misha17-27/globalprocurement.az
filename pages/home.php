@@ -17,7 +17,7 @@ $zones = [
 
 /* OSB qalınlığı => məhsul (kalkulyatordan sorğuya əlavə üçün) */
 $osbMap = [];
-foreach (products(['cat' => 'kronospan-osb-lovh-l-ri']) as $p) {
+foreach (products(['cat' => cat_slug('osb')]) as $p) {
     if (preg_match('/\b(9|12|15|18)\s*(mm|мм)/u', $p['title'], $m)) $osbMap[$m[1]] = ['id' => (int)$p['id'], 'slug' => $p['slug'], 't' => $p['title'], 'img' => img($p['image']), 'u' => url('product/' . $p['slug'])];
 }
 
@@ -53,7 +53,7 @@ site_header('');
       </div>
     </div>
     <div class="collage reveal">
-      <a class="c1" href="<?= e(url('product-category/kronospan-osb-lovh-l-ri')) ?>"><img src="<?= e(img('osb.jpg')) ?>" alt="OSB-3 Kronospan"><span class="tag">OSB-3 Kronospan<small>1220×2440 · 9–18 mm</small></span></a>
+      <a class="c1" href="<?= e(cat_url('osb')) ?>"><img src="<?= e(img('osb.jpg')) ?>" alt="OSB-3 Kronospan"><span class="tag">OSB-3 Kronospan<small>1220×2440 · 9–18 mm</small></span></a>
       <a class="ctn" href="<?= e(url('product/thermo-plus-das-yunu')) ?>"><img src="<?= e(img('thermo-plus.webp')) ?>" alt="Thermo Plus"><span class="tag">Thermo Plus<small><?= lang() === 'ru' ? 'каменная вата' : 'daş yunu' ?></small></span></a>
       <a class="ctn" href="<?= e(url('product-category/qaynaq-apparatlari')) ?>"><img src="<?= e(img('welder-fen.jpg')) ?>" alt="WELDER" style="object-fit:cover;padding:0"><span class="tag">WELDER<small><?= e(t('hero.warranty')) ?></small></span></a>
       <div class="fbadge fb1"><span class="ic" style="background:var(--green-l);color:#4d7a1f">✓</span><div><b><?= e(t('hero.official')) ?></b><span><?= e(t('hero.official_sub')) ?></span></div></div>

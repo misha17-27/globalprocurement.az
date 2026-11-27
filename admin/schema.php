@@ -116,6 +116,14 @@ function cms_create_tables(PDO $db): array {
             `meta_desc` TEXT,
             PRIMARY KEY (`post_id`, `lang`)",
 
+        /* Ünvan tarixçəsi: köhnə slug → hədəfin id-si (includes/slugs.php, 301) */
+        'slug_redirects' => "$pk,
+            `kind` VARCHAR(20) NOT NULL,
+            `old_slug` VARCHAR(190) NOT NULL,
+            `target_id` INT NOT NULL,
+            `created_at` VARCHAR(20) DEFAULT '',
+            UNIQUE (`kind`, `old_slug`)",
+
         /* Admin girişinə uğursuz cəhdlər (IP üzrə limit) */
         'login_attempts' => "$pk, `ip` VARCHAR(64) NOT NULL, `at` INT NOT NULL",
 

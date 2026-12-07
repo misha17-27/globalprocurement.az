@@ -53,6 +53,21 @@ if ($route === 'sitemap.xml' || $route === 'sitemap_index.xml') { require __DIR_
 /* Yoast-ın köhnə alt-sitemap-ları (product-sitemap.xml, page-sitemap.xml...) → yeni sitemap */
 if (preg_match('~^[a-z_-]+-sitemap\d*\.xml$~', $route)) { header('Location: ' . base_url() . '/sitemap.xml', true, 301); exit; }
 if ($route === 'api/request') { require __DIR__ . '/includes/request.php'; exit; }
+/* Silinmiş spam ünvanlarının müvəqqəti sitemap-ı: Search Console-a əlavə olunur ki, Google onları tez yoxlayıb (410)
+   indeksdən çıxarsın. Spam axtarışdan itəndən sonra Search Console-dan silinir. robots.txt-də göstərilmir. */
+if ($route === 'removed-urls.xml') {
+    header('Content-Type: application/xml; charset=utf-8');
+    header('X-Robots-Tag: noindex');
+    $o = site_origin(); $day = date('Y-m-d');
+    echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+    foreach (file(__DIR__ . '/includes/gone.txt', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $s) {
+        $s = trim($s);
+        if ($s === '' || $s[0] === '#' || !preg_match('~^[a-z0-9-]+$~', $s)) continue;
+        echo '  <url><loc>' . e($o . url($s, DEFAULT_LANG)) . '</loc><lastmod>' . $day . "</lastmod></url>\n";
+    }
+    echo "</urlset>\n";
+    exit;
+}
 
 /* --- köhnə WordPress ünvanları → 301 --- */
 $legacy = [
@@ -88,9 +103,13 @@ $gone = function (): void {
 };
 if (preg_match('~^(wp-admin|wp-includes|wp-json|wp-login\.php|xmlrpc\.php|wp-content/(themes|plugins|cache)|feed|comments/feed|category|tag|author|\d{4}/\d{2})(/|$)~', $route)) $gone();
 if (preg_match('~^page/\d+$~', $route)) { header('Location: ' . url(''), true, 301); exit; }
-if (preg_match('~^[a-z0-9%-]+$~', $route) && !in_array($route, ['shop', 'haqqimizda', 'elaqe', 'blog'], true)) {
+if ($route !== '' && strpos($route, '/') === false && !in_array($route, ['shop', 'haqqimizda', 'elaqe', 'blog'], true)) {
     $f = __DIR__ . '/includes/gone.txt';
-    if (is_file($f) && in_array($route, file($f, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES), true)) $gone();
+    $listed = is_file($f) && in_array($route, file($f, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES), true);
+    /* Siyahıda olmayan, amma eyni tipli spam: rəqəmli WordPress yazıları (11906-2) və kazino / slot ünvanları.
+       Paneldə belə ünvanlı real səhifə yaradılıbsa, ona toxunulmur. */
+    $looks = (bool)preg_match('~^\d+(-\d+)?$|(^|-)(casinos?|kasino|kazino|казино|pokies|slots?|blackjack|roulette|poker|jackpot|freispiele|spielautomaten|sportwetten|wetten|betting)(-|$)~u', $route);
+    if (($listed || $looks) && !page_by_slug($route)) $gone();
 }
 /* WordPress-in ?p=123, ?s=... kimi köhnə sorğu ünvanları ana səhifənin dublikatı olmasın */
 if ($route === '' && preg_match('~(^|&)(p|page_id|cat|tag|m|attachment_id|author|feed|replytocom)=~', (string)($_SERVER['QUERY_STRING'] ?? ''))) $gone();

@@ -101,8 +101,21 @@ $gone = function (): void {
        . '<p style="font-family:sans-serif;padding:40px">410 — bu səhifə silinib. <a href="' . e(url('')) . '">globalprocurement.az</a></p>';
     exit;
 };
-if (preg_match('~^(wp-admin|wp-includes|wp-json|wp-login\.php|xmlrpc\.php|wp-content/(themes|plugins|cache)|feed|comments/feed|category|tag|author|\d{4}/\d{2})(/|$)~', $route)) $gone();
+if (preg_match('~^(wp-admin|wp-includes|wp-json|wp-login\.php|xmlrpc\.php|wp-content/(themes|plugins|cache|uploads)|feed|comments/feed|category|tag|author|\d{4}/\d{2}|project-cat|portfolio)(/|$)~', $route)) $gone();
 if (preg_match('~^page/\d+$~', $route)) { header('Location: ' . url(''), true, 301); exit; }
+/* WordPress məhsul etiketləri (Google-da hələ göstərilir) → uyğun kateqoriya / məhsul, qalanları → kataloq */
+if (preg_match('~^product-tag/([^/]+)$~', $route, $m)) {
+    $t = $m[1];
+    if (preg_match('~^(osb|ultradecor|ultraply|kronospan)~', $t))     $to = 'product-category/' . cat_slug('osb');
+    elseif (preg_match('~das-yunu|mineral|thermo|texnoakustik~', $t))  $to = 'product-category/' . cat_slug('termo-izolyasiya');
+    elseif (strpos($t, 'welder') !== false)                             $to = 'product-category/' . cat_slug('qaynaq-apparatlari');
+    elseif (preg_match('~^pol[iy]nor~', $t))                            $to = 'product/polynor-3d-izolyasiya-polinor';
+    elseif (strpos($t, 'isomax') !== false)                             $to = 'product-category/' . cat_slug('fasad-m-hsullari');
+    else                                                                $to = 'shop';
+    header('Location: ' . url($to), true, 301); exit;
+}
+/* Köhnə OSB səhifəsinin səhifələri (…/page/4/) → OSB kateqoriyası */
+if (preg_match('~^osb-lovh-l-rin-topdan-v-p-rak-nd-satisi/page/\d+$~', $route)) { header('Location: ' . url('product-category/' . cat_slug('osb')), true, 301); exit; }
 if ($route !== '' && strpos($route, '/') === false && !in_array($route, ['shop', 'haqqimizda', 'elaqe', 'blog'], true)) {
     $f = __DIR__ . '/includes/gone.txt';
     $listed = is_file($f) && in_array($route, file($f, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES), true);
